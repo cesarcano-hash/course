@@ -24,6 +24,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #depart b{font:800 44px/.9 "Barlow Condensed",sans-serif;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
 #depart b span{color:#FF5A1F}
 #depart p{margin:0;min-height:1em;font:800 32px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-wrap:balance}
+#depart small{position:absolute;left:24px;right:24px;bottom:calc(32px + env(safe-area-inset-bottom));font:400 13px/1.4 -apple-system,system-ui,sans-serif;color:#5F5F5F}
 #depart i{width:120px;height:3px;border-radius:3px;background:#F4F4F2;overflow:hidden;position:relative}
 #depart i::after{content:"";position:absolute;inset:0;background:#FF5A1F;border-radius:3px}
 #depart.fini{opacity:0;visibility:hidden}
@@ -36,7 +37,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 </style>
 </head>
 <body>
-<div id="depart" role="status"><b>Prépa<br><span>Marathon</span></b><p></p><i></i></div>
+<div id="depart" role="status"><b>Prépa<br><span>Marathon</span></b><p></p><i></i><small></small></div>
 <script>
 // L'adresse de l'appli n'est jamais écrite ici : elle vient du lien d'installation, après le « # » (jamais envoyée au serveur).
 // Le nom et la date de la course viennent de l'appli et restent dans la mémoire du téléphone.
@@ -62,12 +63,17 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
   f.title = 'Prépa course'; f.allow = 'clipboard-write; fullscreen'; f.src = 'https://script.google.com/macros/s/' + code + '/exec';
   document.body.insertBefore(f, ecran);
   const finir = () => { if (ecran.className) return; ecran.className = 'fini'; setTimeout(() => ecran.remove(), 500); };
+  let demarre = false;
   addEventListener('message', (e) => {
-    if (!/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin) || !e.data || e.data.course !== 'pret') return;
+    if (!/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+    if (e.data.course === 'la') demarre = true;
+    if (e.data.course !== 'pret') return;
     if (e.data.titre) ecrire({...lire(), titre: String(e.data.titre).slice(0, 40), date: String(e.data.date || '').slice(0, 10)});
     setTimeout(finir, Math.max(0, 900 - (Date.now() - debut)));  // le temps de lire la ligne
   });
-  setTimeout(finir, 12000);  // sans nouvelle de l'appli : son propre écran prend la suite, avec « Réessayer »
+  setTimeout(() => { if (!ecran.className) ecran.querySelector('small').textContent = 'Google répond lentement, ça arrive'; }, 8000);
+  // Sans aucune nouvelle, Google affiche peut-être une erreur : on la laisse voir. Si l'appli a démarré, on l'attend plus longtemps.
+  setTimeout(() => { if (!demarre) finir(); }, 25000); setTimeout(finir, 60000);
   addEventListener('hashchange', () => location.reload());
 })();
 </script>
