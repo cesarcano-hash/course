@@ -10,36 +10,65 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://script.google.com https://*.googleusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://script.google.com https://*.googleusercontent.com">
 <link rel="apple-touch-icon" sizes="180x180" href="icone-iphone-180.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icone-512.png">
 <meta name="color-scheme" content="light">
+<link rel="preload" href="barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:block;src:url(barlow-condensed-800.woff2) format("woff2")}
 html,body{margin:0;height:100%;overflow:hidden;background:#fff}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-#attente{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#fff;color:#0D0D0D;font:600 19px/1.4 -apple-system,system-ui,sans-serif;text-align:center}
-#attente img{width:112px;height:112px;border-radius:26px}
-#attente.fini{opacity:0;visibility:hidden}
-@media (prefers-reduced-motion:no-preference){#attente{transition:opacity .25s,visibility .25s}}
+/* Même écran d'ouverture que l'appli. Aucune couleur vive au bord : Safari la reprendrait pour ses barres. */
+#depart{position:fixed;inset:0;box-sizing:border-box;padding:24px;background:#fff;color:#0D0D0D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+#depart b{font:800 44px/.9 "Barlow Condensed",sans-serif;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+#depart b span{color:#FF5A1F}
+#depart p{margin:0;min-height:1em;font:800 32px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-wrap:balance}
+#depart i{width:120px;height:3px;border-radius:3px;background:#F4F4F2;overflow:hidden;position:relative}
+#depart i::after{content:"";position:absolute;inset:0;background:#FF5A1F;border-radius:3px}
+#depart.fini{opacity:0;visibility:hidden}
+#depart.lien i{display:none}
+@media (prefers-reduced-motion:no-preference){
+#depart{transition:opacity .35s,visibility .35s}
+#depart i::after{width:40%;animation:barre 1s cubic-bezier(.2,.75,.2,1) infinite}
+}
+@keyframes barre{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 </style>
 </head>
 <body>
-<div id="attente" role="status"><img src="icone.svg" alt=""><span id="mot">Ouverture…</span></div>
+<div id="depart" role="status"><b>Prépa<br><span>Marathon</span></b><p></p><i></i></div>
 <script>
 // L'adresse de l'appli n'est jamais écrite ici : elle vient du lien d'installation, après le « # » (jamais envoyée au serveur).
+// Le nom et la date de la course viennent de l'appli et restent dans la mémoire du téléphone.
 (function () {
-  var VALIDE = /^[\w-]{40,120}$/, CLE = 'course-appli', attente = document.getElementById('attente'), mot = document.getElementById('mot');
-  var code = location.hash.slice(1);
-  try { if (VALIDE.test(code)) localStorage.setItem(CLE, code); else code = localStorage.getItem(CLE) || ''; } catch (e) {}
-  if (!VALIDE.test(code)) { mot.textContent = 'Ouvre ton lien d\'installation pour retrouver ton appli.'; return; }
-  var f = document.createElement('iframe');
+  const VALIDE = /^[\w-]{40,120}$/, CLE = 'course-appli', DEPART = 'course-depart', ecran = document.getElementById('depart'), ligne = ecran.querySelector('p');
+  const MARATHON = ['42 fois 1 km, et 195 m pour sourire.', 'Le marathon commence au 30e kilomètre.', 'Les 10 premiers km, on se retient.', 'Pars au train, pas au sprint.', 'Quatre fois 10 km, puis l\'arrivée.', 'Les sorties longues repoussent le mur.', 'Patient au 5e km, fort au 35e.', 'On ne court pas 42 km, on court le prochain.'];
+  const COURSE = ['Une séance à la fois.', 'La régularité fait le chrono.', 'Facile, ça veut dire facile.', 'Le repos fait partie du plan.', 'Reste patient, ça paie.', 'Le plus dur, c\'est de lacer ses chaussures.', 'Un pas, puis le suivant.', 'Pars doucement, finis fort.', 'Il pleut aussi sur les autres.', 'Respire, relâche, avance.', 'Épaules basses, regard loin.', 'La forme se construit les jours ordinaires.', 'Tu ne regretteras pas d\'être sorti.', 'Chaque kilomètre compte.', 'La ligne d\'arrivée se mérite ici.', 'Cours pour toi, pas contre les autres.'];
+  // Un pas de 7 dans la liste : toutes les phrases passent avant qu'une revienne, et les deux familles se mélangent.
+  const phrase = (titre, k) => { const l = /marathon/i.test(titre) && !/semi/i.test(titre) ? [...MARATHON, ...COURSE] : COURSE; return l[k * 7 % l.length]; };
+  const lire = () => { try { return JSON.parse(localStorage.getItem(DEPART)) || {}; } catch (e) { return {}; } };
+  const ecrire = (o) => { try { localStorage.setItem(DEPART, JSON.stringify(o)); } catch (e) { /* pas de stockage */ } };
+  const jours = (date) => { const m = String(date || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/), t = new Date(); return m ? Math.round((new Date(+m[3], m[2] - 1, +m[1]) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5) : null; };
+  const texte = (o) => { const j = jours(o.date), n = o.n || 0; return j === 0 ? 'Jour J' : j > 0 && n % 2 === 0 ? 'J-' + j : o.titre ? phrase(o.titre, n >> 1) : ''; };
+
+  let code = location.hash.slice(1);
+  try { if (VALIDE.test(code)) localStorage.setItem(CLE, code); else code = localStorage.getItem(CLE) || ''; } catch (e) { /* pas de stockage */ }
+  if (!VALIDE.test(code)) { ecran.className = 'lien'; ligne.textContent = 'Ouvre ton lien d\'installation'; return; }
+
+  const o = lire(), debut = Date.now();
+  if (o.titre) ecran.querySelector('b span').textContent = o.titre;
+  ligne.textContent = texte(o); ecrire({...o, n: (o.n || 0) + 1});
+  const f = document.createElement('iframe');
   f.title = 'Prépa course'; f.allow = 'clipboard-write; fullscreen'; f.src = 'https://script.google.com/macros/s/' + code + '/exec';
-  // Le cadre est prêt avant l'appli : l'écran d'ouverture reste 1,2 s de plus, puis quitte la page.
-  // Aucune couleur vive au bord : Safari la reprendrait pour ses barres, en haut et en bas.
-  f.onload = function () { setTimeout(function () { attente.className = 'fini'; setTimeout(function () { attente.remove(); }, 400); }, 1200); };
-  setTimeout(function () { if (attente.className !== 'fini') mot.textContent = 'Ça prend plus de temps que prévu. Vérifie ta connexion.'; }, 12000);
-  document.body.insertBefore(f, attente);
-  addEventListener('hashchange', function () { location.reload(); });
+  document.body.insertBefore(f, ecran);
+  const finir = () => { if (ecran.className) return; ecran.className = 'fini'; setTimeout(() => ecran.remove(), 500); };
+  addEventListener('message', (e) => {
+    if (!/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin) || !e.data || e.data.course !== 'pret') return;
+    if (e.data.titre) ecrire({...lire(), titre: String(e.data.titre).slice(0, 40), date: String(e.data.date || '').slice(0, 10)});
+    setTimeout(finir, Math.max(0, 900 - (Date.now() - debut)));  // le temps de lire la ligne
+  });
+  setTimeout(finir, 12000);  // sans nouvelle de l'appli : son propre écran prend la suite, avec « Réessayer »
+  addEventListener('hashchange', () => location.reload());
 })();
 </script>
 </body>
