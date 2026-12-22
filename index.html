@@ -33,7 +33,8 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
   if (!VALIDE.test(code)) { mot.textContent = 'Ouvre ton lien d\'installation pour retrouver ton appli.'; return; }
   var f = document.createElement('iframe');
   f.title = 'Prépa course'; f.allow = 'clipboard-write; fullscreen'; f.src = 'https://script.google.com/macros/s/' + code + '/exec';
-  f.onload = function () { attente.className = 'fini'; };
+  // Le cadre est prêt avant l'appli : l'écran orange reste 1,2 s de plus pour éviter un passage au blanc.
+  f.onload = function () { setTimeout(function () { attente.className = 'fini'; }, 1200); };
   setTimeout(function () { if (attente.className !== 'fini') mot.textContent = 'Ça prend plus de temps que prévu. Vérifie ta connexion.'; }, 12000);
   document.body.insertBefore(f, attente);
   addEventListener('hashchange', function () { location.reload(); });
