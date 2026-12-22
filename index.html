@@ -17,8 +17,8 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#fff}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
-#attente{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#FF5A1F;color:#0D0D0D;font:600 19px/1.4 -apple-system,system-ui,sans-serif;text-align:center}
-#attente img{width:140px;height:140px}
+#attente{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#fff;color:#0D0D0D;font:600 19px/1.4 -apple-system,system-ui,sans-serif;text-align:center}
+#attente img{width:112px;height:112px;border-radius:26px}
 #attente.fini{opacity:0;visibility:hidden}
 @media (prefers-reduced-motion:no-preference){#attente{transition:opacity .25s,visibility .25s}}
 </style>
@@ -34,8 +34,9 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
   if (!VALIDE.test(code)) { mot.textContent = 'Ouvre ton lien d\'installation pour retrouver ton appli.'; return; }
   var f = document.createElement('iframe');
   f.title = 'Prépa course'; f.allow = 'clipboard-write; fullscreen'; f.src = 'https://script.google.com/macros/s/' + code + '/exec';
-  // Le cadre est prêt avant l'appli : l'écran orange reste 1,2 s de plus pour éviter un passage au blanc.
-  f.onload = function () { setTimeout(function () { attente.className = 'fini'; }, 1200); };
+  // Le cadre est prêt avant l'appli : l'écran d'ouverture reste 1,2 s de plus, puis quitte la page.
+  // Aucune couleur vive au bord : Safari la reprendrait pour ses barres, en haut et en bas.
+  f.onload = function () { setTimeout(function () { attente.className = 'fini'; setTimeout(function () { attente.remove(); }, 400); }, 1200); };
   setTimeout(function () { if (attente.className !== 'fini') mot.textContent = 'Ça prend plus de temps que prévu. Vérifie ta connexion.'; }, 12000);
   document.body.insertBefore(f, attente);
   addEventListener('hashchange', function () { location.reload(); });
